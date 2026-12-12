@@ -1,0 +1,630 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>תרגול ראיון וידאו לתפקיד גבייה</title>
+<style>
+:root{
+  --bg: oklch(96.5% 0.012 200);
+  --surface: oklch(99.2% 0.004 200);
+  --ink: oklch(24% 0.03 230);
+  --ink-2: oklch(41% 0.03 230);
+  --line: oklch(87% 0.016 210);
+  --accent: oklch(43% 0.09 190);
+  --accent-hover: oklch(37% 0.09 190);
+  --accent-soft: oklch(92.5% 0.035 190);
+  --on-accent: oklch(99% 0.01 190);
+  --rec: oklch(52% 0.2 27);
+  --rec-soft: oklch(94% 0.04 27);
+  --frame: oklch(23% 0.025 230);
+  --on-frame: oklch(92% 0.015 210);
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --font: -apple-system, BlinkMacSystemFont, "SF Hebrew", "Segoe UI", "Arial Hebrew", "Noto Sans Hebrew", Arial, sans-serif;
+}
+*{box-sizing:border-box}
+html{font-size:112.5%; scrollbar-color: var(--line) var(--bg)}
+body{
+  margin:0; min-height:100dvh; background:var(--bg); color:var(--ink);
+  font-family:var(--font); line-height:1.55; -webkit-font-smoothing:antialiased;
+  display:flex; flex-direction:column;
+}
+::selection{background:var(--accent-soft); color:var(--ink)}
+:focus-visible{outline:3px solid var(--accent); outline-offset:3px; border-radius:6px}
+h1,h2,p,ul,ol,fieldset{margin:0; padding:0}
+ul,ol{list-style:none}
+fieldset{border:0; min-width:0}
+[hidden]{display:none !important}
+
+/* top bar */
+.top{
+  display:flex; align-items:center; justify-content:space-between; gap:1.5rem;
+  padding:1rem clamp(1rem,4vw,3rem); border-bottom:1px solid var(--line);
+}
+.top-name{font-weight:600; font-size:.95rem}
+.steps{display:flex; align-items:center; gap:.75rem; white-space:nowrap; color:var(--ink-2); font-size:.9rem; font-variant-numeric:tabular-nums}
+.steps ol{display:flex; gap:.3rem}
+.steps li{width:1.6rem; height:.4rem; border-radius:1rem; background:var(--line); transition:background .3s var(--ease)}
+.steps li.is-done{background:var(--accent)}
+.steps li.is-now{background:var(--ink)}
+
+/* layout */
+main{flex:1; width:100%; max-width:74rem; margin:0 auto; padding:clamp(1.25rem,3.5vw,3rem) clamp(1rem,4vw,3rem) 3rem}
+.stage{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:clamp(1.5rem,4vw,3.5rem); align-items:start}
+.panel{min-width:0}
+
+h1{font-size:clamp(1.55rem,2.7vw,2.2rem); line-height:1.3; font-weight:700; letter-spacing:-0.01em; text-wrap:balance}
+h2{font-size:1.05rem; font-weight:700}
+.lead{color:var(--ink-2); max-width:34rem; margin-top:.9rem}
+
+/* camera */
+.cam{
+  aspect-ratio:4/3; background:var(--frame); border-radius:1.25rem; overflow:hidden;
+  box-shadow:0 1px 2px oklch(24% 0.03 230 / .08), 0 18px 40px -18px oklch(24% 0.03 230 / .35);
+  position:sticky; top:1.25rem;
+}
+.cam video{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:var(--frame)}
+#live{transform:scaleX(-1)}
+.cam-empty{
+  position:absolute; inset:0; display:grid; place-content:center; justify-items:center; gap:.9rem;
+  padding:2rem; text-align:center; color:var(--on-frame); font-size:.95rem;
+}
+.cam-empty svg{width:3.25rem; height:3.25rem; opacity:.75}
+.cam-empty p{max-width:19rem}
+.cam::after{
+  content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+  box-shadow:inset 0 0 0 0 var(--rec); transition:box-shadow .6s var(--ease);
+}
+.rec-pill{
+  position:absolute; top:1rem; inset-inline-start:1rem; display:flex; align-items:center; gap:.5rem;
+  padding:.35rem .8rem; border-radius:2rem; background:var(--rec); color:oklch(99% 0.01 27);
+  font-size:.85rem; font-weight:600; opacity:0; transform:translateY(-.6rem);
+  transition:opacity .4s var(--ease), transform .5s var(--ease);
+}
+.rec-pill i{width:.55rem; height:.55rem; border-radius:50%; background:currentColor; animation:blink 1.4s ease-in-out infinite}
+@keyframes blink{50%{opacity:.25}}
+body[data-phase="rec"] .cam::after{box-shadow:inset 0 0 0 5px var(--rec)}
+body[data-phase="rec"] .rec-pill{opacity:1; transform:none}
+
+/* timer */
+.timer{margin-top:1.75rem}
+.timer-row{display:flex; align-items:baseline; gap:.9rem}
+.timer-digits{font-size:clamp(2.8rem,5.5vw,4rem); font-weight:700; line-height:1; font-variant-numeric:tabular-nums; letter-spacing:-0.02em}
+.timer-label{color:var(--ink-2); font-size:1rem}
+.bar{margin-top:.8rem; height:.5rem; border-radius:1rem; background:var(--line); overflow:hidden}
+.bar span{display:block; height:100%; background:var(--accent); border-radius:inherit; transform-origin:right center; transition:transform .2s linear}
+body[data-phase="rec"] .bar span{background:var(--rec)}
+body[data-phase="rec"] .timer.is-ending .timer-digits{color:var(--rec)}
+
+/* buttons */
+.actions{display:flex; flex-wrap:wrap; gap:.75rem; margin-top:1.75rem}
+button{font:inherit; color:inherit; cursor:pointer}
+.btn{
+  min-height:3.25rem; padding:.7rem 1.6rem; border-radius:.85rem; border:1.5px solid transparent;
+  background:var(--accent); color:var(--on-accent); font-weight:600; font-size:1.05rem;
+  transition:background .2s var(--ease), transform .2s var(--ease);
+}
+.btn:hover{background:var(--accent-hover)}
+.btn:active{transform:translateY(1px)}
+.btn.is-stop{background:var(--rec); color:oklch(99% 0.01 27)}
+.btn.is-stop:hover{background:oklch(46% 0.2 27)}
+.btn.is-quiet{background:transparent; color:var(--ink); border-color:var(--line)}
+.btn.is-quiet:hover{background:var(--surface); border-color:var(--ink-2)}
+.btn:disabled{opacity:.5; cursor:default}
+.link{background:none; border:0; padding:.35rem 0; color:var(--accent); font-weight:600; text-decoration:underline; text-underline-offset:.25em}
+.link:hover{color:var(--accent-hover)}
+
+.say{display:inline-flex; align-items:center; gap:.45rem; margin-top:.9rem; background:none; border:0; padding:.3rem 0; color:var(--ink-2); font-size:.95rem}
+.say:hover{color:var(--ink)}
+.say svg{width:1.15rem; height:1.15rem}
+
+/* intro */
+.how{margin-top:1.75rem; display:grid; gap:.7rem; max-width:34rem; counter-reset:how}
+.how li{display:grid; grid-template-columns:1.9rem 1fr; gap:.6rem; align-items:baseline}
+.how li::before{
+  counter-increment:how; content:counter(how); font-weight:700; color:var(--accent); font-variant-numeric:tabular-nums;
+}
+.opts{margin-top:1.75rem; display:flex; flex-wrap:wrap; gap:1.25rem 2.25rem}
+.opts legend{font-size:.9rem; color:var(--ink-2); margin-bottom:.45rem}
+.seg{display:inline-flex; border:1.5px solid var(--line); border-radius:.75rem; overflow:hidden; background:var(--surface)}
+.seg label{position:relative; cursor:pointer}
+.seg input{position:absolute; opacity:0; inset:0; cursor:pointer}
+.seg span{display:block; padding:.5rem .95rem; font-size:.95rem; font-variant-numeric:tabular-nums}
+.seg label + label span{border-inline-start:1.5px solid var(--line)}
+.seg input:checked + span{background:var(--accent-soft); font-weight:700}
+.seg input:focus-visible + span{outline:3px solid var(--accent); outline-offset:-3px}
+.alert{margin-top:1.25rem; padding:.85rem 1rem; border-radius:.75rem; background:var(--rec-soft); color:oklch(33% 0.12 27); max-width:34rem}
+.setup{margin-top:2.25rem; padding-top:1.5rem; border-top:1px solid var(--line); max-width:34rem}
+.setup ul{margin-top:.6rem; display:grid; gap:.35rem; color:var(--ink-2)}
+.setup li{padding-inline-start:1.1rem; position:relative}
+.setup li::before{content:""; position:absolute; inset-inline-start:0; top:.65em; width:.4rem; height:.4rem; border-radius:50%; background:var(--accent)}
+
+/* review */
+.review{margin-top:2rem}
+.review > p{color:var(--ink-2); margin-top:.3rem; font-size:.95rem}
+.checks{margin-top:.9rem; display:grid; gap:.15rem}
+.checks label{display:grid; grid-template-columns:1.5rem 1fr; gap:.7rem; align-items:start; padding:.55rem .6rem; margin-inline:-.6rem; border-radius:.6rem; cursor:pointer}
+.checks label:hover{background:var(--surface)}
+.checks input{width:1.3rem; height:1.3rem; margin:.2rem 0 0; accent-color:var(--accent)}
+details{margin-top:1.25rem; border-top:1px solid var(--line); padding-top:1rem}
+summary{cursor:pointer; font-weight:600; color:var(--accent)}
+details p{margin-top:.7rem; max-width:36rem}
+.checks-for{margin-top:.5rem; color:var(--ink-2); font-size:.95rem}
+
+/* done */
+.done{max-width:46rem; margin:0 auto}
+.replay{margin-top:1.5rem; aspect-ratio:16/9; width:100%; background:var(--frame); border-radius:1rem}
+.rows{margin-top:1.75rem; border-top:1px solid var(--line)}
+.rows li{display:grid; grid-template-columns:2rem 1fr auto; gap:.75rem 1rem; align-items:center; padding:1rem 0; border-bottom:1px solid var(--line)}
+.rows .n{font-weight:700; color:var(--accent); font-variant-numeric:tabular-nums}
+.rows .t{font-weight:600}
+.rows .m{display:block; font-weight:400; color:var(--ink-2); font-size:.9rem; margin-top:.15rem}
+.rows .btn{min-height:2.6rem; padding:.4rem 1rem; font-size:.95rem}
+
+.foot{padding:1rem clamp(1rem,4vw,3rem) 1.5rem; color:var(--ink-2); font-size:.85rem; text-align:center}
+
+@media (max-width: 52rem){
+  .stage{grid-template-columns:minmax(0,1fr)}
+  .cam{position:relative; top:0; order:-1; aspect-ratio:16/10}
+  body[data-phase="intro"] .cam{order:2}
+  .top-name{display:none}
+  .top{justify-content:center}
+  .rows li{grid-template-columns:2rem 1fr}
+  .rows .btn{grid-column:2; justify-self:start}
+}
+@media (prefers-reduced-motion: reduce){
+  *{transition-duration:.01ms !important; animation:none !important}
+}
+</style>
+</head>
+<body data-phase="intro">
+
+<header class="top">
+  <div class="top-name">תרגול ראיון וידאו לתפקיד גבייה</div>
+  <div class="steps" id="steps" hidden>
+    <span id="stepsText"></span>
+    <ol id="stepsDots" aria-hidden="true"></ol>
+  </div>
+</header>
+
+<main>
+  <div class="stage" id="stage">
+    <div class="panel">
+
+      <section id="pIntro">
+        <h1>חזרה גנרלית לראיון הווידאו, לפני הדבר האמיתי</h1>
+        <p class="lead">בראיון מוקלט אין מראיין מולך. שאלה עולה על המסך, יש כמה שניות להתארגן, ואז מקליטים תשובה. כאן מתרגלים בדיוק את זה, על 8 שאלות שנפוצות בראיונות לגבייה.</p>
+        <ol class="how">
+          <li>השאלה מופיעה ויש לך זמן הכנה קצר.</li>
+          <li>ההקלטה מתחילה ואת עונה מול המצלמה, עד שהזמן נגמר או עד שסיימת.</li>
+          <li>צופה בעצמך, מסמנת מה נכנס לתשובה, וממשיכה לשאלה הבאה.</li>
+        </ol>
+
+        <div class="opts">
+          <fieldset>
+            <legend>זמן הכנה לפני כל תשובה</legend>
+            <div class="seg">
+              <label><input type="radio" name="prep" value="30" checked><span>30 שניות</span></label>
+              <label><input type="radio" name="prep" value="60"><span>דקה</span></label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>זמן לכל תשובה</legend>
+            <div class="seg">
+              <label><input type="radio" name="ans" value="60"><span>דקה</span></label>
+              <label><input type="radio" name="ans" value="90"><span>דקה וחצי</span></label>
+              <label><input type="radio" name="ans" value="120" checked><span>2 דקות</span></label>
+            </div>
+          </fieldset>
+        </div>
+
+        <p class="alert" id="camMsg" role="alert" hidden></p>
+
+        <div class="actions">
+          <button class="btn" id="btnCam">הפעלת מצלמה ומיקרופון</button>
+          <button class="btn" id="btnStart" hidden>מתחילים בתרגול</button>
+        </div>
+        <button class="link" id="btnNoCam">לתרגל בלי מצלמה</button>
+
+        <div class="setup">
+          <h2>לפני שלוחצים</h2>
+          <ul>
+            <li>אור מול הפנים, לא מאחורי הגב.</li>
+            <li>מצלמה בגובה העיניים, והמבט לעדשה ולא למסך.</li>
+            <li>חדר שקט, טלפון על שקט.</li>
+            <li>לבוש כמו לראיון רגיל, לפחות בחלק העליון.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="pQ" hidden>
+        <h1 id="qText" tabindex="-1"></h1>
+        <button class="say" id="btnSay" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z"/><path d="M15.5 9a4 4 0 0 1 0 6"/><path d="M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>
+          להשמיע את השאלה
+        </button>
+
+        <div class="timer" id="timer">
+          <div class="timer-row">
+            <span class="timer-digits" id="digits" role="timer">0:30</span>
+            <span class="timer-label" id="timerLabel"></span>
+          </div>
+          <div class="bar"><span id="bar"></span></div>
+        </div>
+
+        <div class="review" id="review" hidden>
+          <h2>מה חשוב שיהיה בתשובה</h2>
+          <p id="checksFor" class="checks-for"></p>
+          <div class="checks" id="checks"></div>
+          <details>
+            <summary>תשובה לדוגמה</summary>
+            <p id="sample"></p>
+          </details>
+        </div>
+
+        <div class="actions">
+          <button class="btn" id="btnGo">להתחיל לענות עכשיו</button>
+          <button class="btn is-stop" id="btnStop" hidden>סיימתי לענות</button>
+          <button class="btn" id="btnNext" hidden>לשאלה הבאה</button>
+          <button class="btn is-quiet" id="btnRedo" hidden>לענות שוב</button>
+        </div>
+      </section>
+
+    </div>
+
+    <div class="cam" id="cam">
+      <video id="live" autoplay muted playsinline hidden></video>
+      <video id="play" controls playsinline hidden></video>
+      <div class="cam-empty" id="camEmpty">
+        <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="13" width="27" height="22" rx="4"/><path d="M32 21l11-6v18l-11-6z"/></svg>
+        <p id="camEmptyText">כאן תראי את עצמך אחרי הפעלת המצלמה.</p>
+      </div>
+      <div class="rec-pill" aria-hidden="true"><i></i>מקליט</div>
+    </div>
+  </div>
+
+  <section class="done" id="pDone" hidden>
+    <h1 id="doneTitle" tabindex="-1">סיימת סבב מלא של 8 שאלות</h1>
+    <p class="lead">צפי בתשובות אחת אחת. שימי לב לשלושה דברים: האם התחלת ישר לעניין, האם המבט היה לעדשה, והאם סיימת במשפט ברור ולא נמרחת.</p>
+    <video class="replay" id="replay" controls playsinline hidden></video>
+    <ol class="rows" id="rows"></ol>
+    <div class="actions">
+      <button class="btn" id="btnAgain">סבב נוסף</button>
+    </div>
+    <div class="setup">
+      <h2>ביום הראיון עצמו</h2>
+      <ul>
+        <li>להיכנס מהמחשב ולא מהטלפון, ולבדוק מצלמה ומיקרופון רבע שעה לפני.</li>
+        <li>לענות בקצב רגיל. עדיף תשובה של דקה ברורה מאשר שתי דקות מפוזרות.</li>
+        <li>בכל תשובה: מה עשיתי, ומה יצא מזה. דוגמה אחת אמיתית שווה יותר מעשר סיסמאות.</li>
+        <li>בגבייה מחפשים שילוב: נעימה ומכבדת, וגם לא מוותרת. להראות את שני הצדדים.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">ההקלטות נשמרות רק במחשב הזה, ונמחקות כשסוגרים את הדף. השאלות הן תרגול כללי ולא השאלות המדויקות של הראיון.</footer>
+
+<script>
+const QUESTIONS = [
+  {
+    q: "ספרי על עצמך ועל הניסיון התעסוקתי שלך.",
+    checks: "בודקים כאן: בהירות, ביטחון ומודעות עצמית.",
+    points: [
+      "פתחתי בשניים שלושה משפטים על מי אני, בלי קורות חיים מלאים.",
+      "הזכרתי ניסיון שקשור לתפקיד: שירות, טלפון, כספים או עבודה מול אנשים.",
+      "אמרתי תכונה אחת שלי שמתאימה לגבייה.",
+      "סיימתי במשפט ברור למה אני כאן."
+    ],
+    sample: "שמי ___, ואני גרה ב___. בשנים האחרונות עבדתי ב___, שם דיברתי כל יום עם לקוחות וטיפלתי ב___. אני אדם מסודר וסבלני, ואני יודעת להיות נעימה וגם לעמוד על שלי. בגלל זה תפקיד בגבייה מתאים לי, ואני מחפשת מקום קבוע להישאר בו."
+  },
+  {
+    q: "למה את רוצה לעבוד בגבייה, ומה מושך אותך בתפקיד?",
+    checks: "בודקים כאן: מוטיבציה לתפקיד ומחויבות לאורך זמן.",
+    points: [
+      "הסברתי מה אני אוהבת בעבודה מול אנשים.",
+      "נתתי סיבה שקשורה לגבייה עצמה: מטרה ברורה, יעדים, סגירת נושא עם הלקוח.",
+      "אמרתי שאני מחפשת מקום יציב לטווח ארוך.",
+      "לא דיברתי רק על שכר ושעות."
+    ],
+    sample: "אני אוהבת עבודה שיש בה שיחה עם אנשים וגם תוצאה ברורה בסוף היום. בגבייה אני יודעת בדיוק מה המטרה, ואני גם עוזרת ללקוח לסגור נושא שמעיק עליו. אני מחפשת מקום יציב להישאר בו לאורך זמן, והסבלנות והעקביות שלי מתאימות בדיוק לתפקיד הזה."
+  },
+  {
+    q: "לקוח כועס מרים עלייך את הקול וטוען שהחוב בכלל לא שלו. מה את עושה?",
+    checks: "בודקים כאן: יחסים בין אישיים ופתרון בעיות תחת לחץ.",
+    points: [
+      "נשארתי רגועה ולא לקחתי את זה אישית.",
+      "הקשבתי עד הסוף והראיתי ללקוח שהבנתי אותו.",
+      "בדקתי את הפרטים במערכת לפני שהתווכחתי.",
+      "הצעתי צעד ברור: בירור, הסבר על החוב, או העברה למנהל אם צריך.",
+      "תיעדתי את השיחה."
+    ],
+    sample: "קודם כול אני נשארת רגועה ונותנת לו לסיים לדבר. אני אומרת שאני מבינה שזה מרגיז, ושאני רוצה לבדוק את זה איתו ביחד. אני מאמתת פרטים ובודקת במערכת ממה החוב נוצר. אם יש טעות, אני מעבירה לבירור ומעדכנת אותו מתי יחזרו אליו. אם החוב נכון, אני מסבירה בפשטות ממה הוא מורכב ומציעה דרך לסגור אותו. בסוף אני מתעדת את השיחה."
+  },
+  {
+    q: "לקוח אומר לך: אין לי כסף לשלם עכשיו. איך את ממשיכה את השיחה?",
+    checks: "בודקים כאן: חשיבה גמישה, בלי לוותר על המטרה.",
+    points: [
+      "הראיתי הבנה למצב שלו, בלי לוותר על החוב.",
+      "שאלתי שאלות: מה כן אפשרי, ומתי נכנס כסף.",
+      "הצעתי פתרון במסגרת הנהלים: פריסה לתשלומים, תשלום חלקי או דחייה קצרה.",
+      "סיכמתי סכום ותאריך ברורים, ואמרתי שאחזור לבדוק."
+    ],
+    sample: "אני אומרת לו שאני מבינה שזו תקופה לא פשוטה, ושואלת מה כן אפשרי מבחינתו ומתי נכנס לו כסף. לפי התשובה אני מציעה פתרון שמותר לי לפי הנהלים, למשל פריסה לתשלומים או תשלום ראשון קטן כבר היום. אני מסכמת איתו סכום ותאריך ברורים, רושמת במערכת, וחוזרת אליו ביום שסיכמנו כדי לוודא שהתשלום עבר."
+  },
+  {
+    q: "ספרי על מקרה שבו נתקלת בבעיה בעבודה ופתרת אותה בעצמך.",
+    checks: "בודקים כאן: פתרון בעיות ויוזמה. כדאי להכין מראש סיפור אחד אמיתי.",
+    points: [
+      "סיפרתי מקרה אחד אמיתי וקצר.",
+      "הסברתי מה הייתה הבעיה.",
+      "אמרתי מה אני עשיתי, בגוף ראשון.",
+      "סיימתי בתוצאה: מה יצא מזה בסוף."
+    ],
+    sample: "כשעבדתי ב___, לקוח התלונן ש___. במקום לחכות שמישהו אחר יטפל, בדקתי בעצמי את ___ והתקשרתי ל___. התברר ש___, ותיקנתי את זה באותו יום. הלקוח נשאר מרוצה, ומאז אני תמיד בודקת ___ מראש."
+  },
+  {
+    q: "יש לך 60 לקוחות לחזור אליהם היום, ובמקביל נכנסות שיחות. איך את מסדרת את היום?",
+    checks: "בודקים כאן: תכנון וסדר עדיפויות.",
+    points: [
+      "קבעתי סדר עדיפויות: חובות גדולים או ישנים, והבטחות תשלום שהגיע הזמן שלהן.",
+      "חילקתי את היום לחלקים והשארתי מקום לשיחות נכנסות.",
+      "אמרתי שאני מתעדת כל שיחה מיד כשהיא נגמרת.",
+      "בסוף היום בדקתי מה נשאר ומה עובר למחר."
+    ],
+    sample: "בבוקר אני עוברת על הרשימה ומסמנת את מי חייבים היום: לקוחות שהבטיחו לשלם והתאריך הגיע, וחובות גדולים או ישנים. בהם אני מתחילה. את השאר אני מחלקת לאורך היום, ובין לבין עונה לשיחות נכנסות. כל שיחה אני רושמת מיד, כדי שלא יצטבר. לפני שאני הולכת אני בודקת מה לא הספקתי, ושמה אותו ראשון למחר."
+  },
+  {
+    q: "איך את מתמודדת עם יעדים ועם לחץ? ומה את עושה ביום שבו לא עמדת ביעד?",
+    checks: "בודקים כאן: מכוונות למשימה ומחויבות.",
+    points: [
+      "הסברתי שאני מפרקת יעד גדול ליעדים יומיים קטנים.",
+      "אמרתי איך אני שומרת על רוגע: שיחה אחרי שיחה, בלי לקחת אישית.",
+      "ביום חלש: בדקתי מה לא עבד וביקשתי עצה.",
+      "הראיתי שאני לא מוותרת ומתחילה מחדש למחרת."
+    ],
+    sample: "יעדים עוזרים לי, כי אני יודעת בדיוק מה מצופה ממני. אני מפרקת את היעד החודשי ליעד יומי, וכך אני רואה כל יום איפה אני עומדת. כשיש לחץ אני מתרכזת בשיחה הבאה ולא בכל הרשימה. אם היה יום חלש, אני בודקת מה לא עבד, שואלת את ראש הצוות מה אפשר לעשות אחרת, ומחר מתחילה מחדש."
+  },
+  {
+    q: "מה החוזקה הכי גדולה שלך, ומה הדבר שאת עדיין צריכה לשפר?",
+    checks: "בודקים כאן: מודעות עצמית וכנות.",
+    points: [
+      "בחרתי חוזקה אחת שקשורה לגבייה, ונתתי לה דוגמה.",
+      "אמרתי חולשה אמיתית, אבל לא כזו שפוגעת בתפקיד.",
+      "הסברתי מה אני עושה כדי להשתפר.",
+      "לא אמרתי ״אני פרפקציוניסטית״ או ״אין לי חולשות״."
+    ],
+    sample: "החוזקה שלי היא סבלנות ועקביות. אני לא מתייאשת אחרי שיחה קשה, וחוזרת ללקוח עד שהנושא נסגר. הדבר שאני עובדת עליו הוא ___, למשל: לוקח לי קצת זמן להתרגל למערכת מחשב חדשה. לכן אני רושמת לעצמי את השלבים ומתרגלת עד שזה זורם."
+  }
+];
+
+const $ = id => document.getElementById(id);
+const body = document.body;
+const S = { i: 0, phase: "intro", stream: null, camOk: false, rec: null, chunks: [], answers: [], tick: null };
+
+const fmt = s => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+const dur = s => s === 1 ? "שנייה אחת" : s < 60 ? `${s} שניות` : `${fmt(s)} דקות`;
+const radio = name => Number(document.querySelector(`input[name="${name}"]:checked`).value);
+
+/* ---------- camera ---------- */
+async function enableCam() {
+  const msg = $("camMsg");
+  msg.hidden = true;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    return camFail("הדפדפן הזה לא נותן גישה למצלמה. אפשר לפתוח את הדף ב-Chrome, או לתרגל בלי הקלטה.");
+  }
+  $("btnCam").disabled = true;
+  try {
+    S.stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 } }, audio: true });
+    $("live").srcObject = S.stream;
+    S.camOk = true;
+    $("btnCam").hidden = true;
+    $("btnStart").hidden = false;
+    $("btnNoCam").hidden = true;
+    $("btnStart").focus();
+  } catch (e) {
+    if (e.name === "NotAllowedError" || e.name === "SecurityError") camFail("הדפדפן חסם את המצלמה. לוחצים על הסמל שליד שורת הכתובת, מאשרים מצלמה ומיקרופון, ומנסים שוב.");
+    else if (e.name === "NotFoundError" || e.name === "OverconstrainedError") camFail("לא נמצאה מצלמה או מיקרופון במחשב הזה. אפשר לתרגל גם בלי הקלטה.");
+    else if (e.name === "NotReadableError") camFail("המצלמה תפוסה על ידי תוכנה אחרת. סוגרים זום או כל חלון אחר שמשתמש בה, ומנסים שוב.");
+    else camFail("לא הצלחתי להפעיל את המצלמה. אפשר לנסות שוב, או לתרגל בלי הקלטה.");
+  }
+  $("btnCam").disabled = false;
+  paintCam();
+}
+function camFail(text) { const m = $("camMsg"); m.textContent = text; m.hidden = false; }
+
+function pickMime() {
+  if (!window.MediaRecorder) return null;
+  const types = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"];
+  return types.find(t => MediaRecorder.isTypeSupported(t)) || "";
+}
+
+/* ---------- timer ---------- */
+function runTimer(sec, done) {
+  clearInterval(S.tick);
+  const total = sec * 1000, end = performance.now() + total;
+  const upd = () => {
+    const left = Math.max(0, end - performance.now());
+    const s = Math.ceil(left / 1000);
+    $("digits").textContent = fmt(s);
+    $("bar").style.transform = `scaleX(${left / total})`;
+    $("timer").classList.toggle("is-ending", S.phase === "rec" && s <= 10);
+    if (left <= 0) { clearInterval(S.tick); S.tick = null; done(); }
+  };
+  upd();
+  S.tick = setInterval(upd, 200);
+}
+
+/* ---------- phases ---------- */
+function setPhase(p) { S.phase = p; body.dataset.phase = p; paint(); }
+
+function startPractice() {
+  S.i = 0;
+  S.answers.forEach(a => a && a.url && URL.revokeObjectURL(a.url));
+  S.answers = [];
+  goPrep();
+}
+
+function goPrep() {
+  window.speechSynthesis && speechSynthesis.cancel();
+  setPhase("prep");
+  runTimer(radio("prep"), goRec);
+  $("qText").focus({ preventScroll: true });
+  window.scrollTo({ top: 0 });
+}
+
+function goRec() {
+  window.speechSynthesis && speechSynthesis.cancel();
+  setPhase("rec");
+  S.chunks = [];
+  S.recStart = performance.now();
+  const mime = S.camOk ? pickMime() : null;
+  if (mime !== null && S.stream) {
+    try {
+      S.rec = new MediaRecorder(S.stream, mime ? { mimeType: mime } : undefined);
+      S.rec.ondataavailable = e => { if (e.data && e.data.size) S.chunks.push(e.data); };
+      S.rec.onstop = saveAnswer;
+      S.rec.start(1000);
+    } catch (e) { S.rec = null; }
+  } else S.rec = null;
+  runTimer(radio("ans"), stopRec);
+  $("btnStop").focus({ preventScroll: true });
+}
+
+function stopRec() {
+  if (S.phase !== "rec") return;
+  clearInterval(S.tick); S.tick = null;
+  S.lastSecs = Math.round((performance.now() - S.recStart) / 1000);
+  if (S.rec && S.rec.state !== "inactive") S.rec.stop();
+  else saveAnswer();
+}
+
+function saveAnswer() {
+  const prev = S.answers[S.i];
+  if (prev && prev.url) URL.revokeObjectURL(prev.url);
+  let url = null;
+  if (S.chunks.length) {
+    const blob = new Blob(S.chunks, { type: (S.rec && S.rec.mimeType) || "video/webm" });
+    url = URL.createObjectURL(blob);
+  }
+  S.answers[S.i] = { url, secs: S.lastSecs, ticks: (prev && prev.ticks) || [] };
+  S.rec = null; S.chunks = [];
+  setPhase("review");
+  $("btnNext").focus({ preventScroll: true });
+}
+
+function next() {
+  $("play").pause();
+  if (S.i < QUESTIONS.length - 1) { S.i++; goPrep(); }
+  else { setPhase("done"); $("doneTitle").focus({ preventScroll: true }); window.scrollTo({ top: 0 }); }
+}
+
+/* ---------- paint ---------- */
+function paintCam() {
+  const live = $("live"), play = $("play"), empty = $("camEmpty"), txt = $("camEmptyText");
+  const a = S.answers[S.i];
+  const showPlay = S.phase === "review" && a && a.url;
+  const showLive = S.camOk && !showPlay && S.phase !== "review";
+  live.hidden = !showLive;
+  play.hidden = !showPlay;
+  empty.hidden = showLive || showPlay;
+  if (showPlay && play.dataset.for !== a.url) { play.src = a.url; play.dataset.for = a.url; }
+  if (!showPlay) { play.pause(); }
+  if (S.phase === "intro") txt.textContent = "כאן תראי את עצמך אחרי הפעלת המצלמה.";
+  else if (S.phase === "review") txt.textContent = "אין הקלטה לתשובה הזו. עברי על הרשימה וסמני מה נכנס לתשובה שלך.";
+  else if (S.phase === "rec") txt.textContent = "בלי מצלמה: עני בקול רם, כאילו מקליטים אותך.";
+  else txt.textContent = "בלי מצלמה: קראי את השאלה ותכנני את התשובה בראש.";
+}
+
+function paint() {
+  const p = S.phase, inQ = p === "prep" || p === "rec" || p === "review";
+  $("stage").hidden = p === "done";
+  $("pDone").hidden = p !== "done";
+  $("pIntro").hidden = p !== "intro";
+  $("pQ").hidden = !inQ;
+  $("steps").hidden = !inQ;
+
+  if (inQ) {
+    const Q = QUESTIONS[S.i];
+    $("qText").textContent = Q.q;
+    $("stepsText").textContent = `שאלה ${S.i + 1} מתוך ${QUESTIONS.length}`;
+    $("stepsDots").innerHTML = QUESTIONS.map((_, k) => `<li class="${k < S.i ? "is-done" : k === S.i ? "is-now" : ""}"></li>`).join("");
+    $("timer").hidden = p === "review";
+    $("timerLabel").textContent = p === "prep" ? "זמן הכנה, ההקלטה תתחיל לבד" : "מקליטים, אפשר לסיים לפני שהזמן נגמר";
+    $("review").hidden = p !== "review";
+    $("btnGo").hidden = p !== "prep";
+    $("btnStop").hidden = p !== "rec";
+    $("btnNext").hidden = p !== "review";
+    $("btnRedo").hidden = p !== "review";
+    $("btnSay").hidden = !canSpeak || p === "rec";
+    $("btnNext").textContent = S.i === QUESTIONS.length - 1 ? "לסיכום" : "לשאלה הבאה";
+    if (p === "review") {
+      const a = S.answers[S.i];
+      $("checksFor").textContent = Q.checks + (a && a.secs ? ` ענית ${dur(a.secs)}.` : "");
+      $("checks").innerHTML = Q.points.map((t, k) =>
+        `<label><input type="checkbox" data-k="${k}" ${a.ticks[k] ? "checked" : ""}><span>${t}</span></label>`).join("");
+      $("sample").textContent = Q.sample;
+      document.querySelector("#review details").open = false;
+    }
+  }
+  if (p === "done") paintDone();
+  paintCam();
+}
+
+function paintDone() {
+  $("replay").hidden = true;
+  $("replay").removeAttribute("src");
+  $("rows").innerHTML = QUESTIONS.map((Q, k) => {
+    const a = S.answers[k] || { ticks: [] };
+    const got = a.ticks.filter(Boolean).length;
+    const meta = `סימנת ${got} מתוך ${Q.points.length} נקודות` + (a.secs ? `, ${dur(a.secs)}` : "");
+    const btn = a.url ? `<button class="btn is-quiet" data-play="${k}">לצפות</button>` : "";
+    return `<li><span class="n">${k + 1}</span><span class="t">${Q.q}<span class="m">${meta}</span></span>${btn}</li>`;
+  }).join("");
+}
+
+/* ---------- speech ---------- */
+let canSpeak = false, heVoice = null;
+function loadVoices() {
+  if (!("speechSynthesis" in window)) return;
+  heVoice = speechSynthesis.getVoices().find(v => /^he|^iw/i.test(v.lang)) || null;
+  canSpeak = !!heVoice;
+  if (S.phase !== "intro") paint();
+}
+if ("speechSynthesis" in window) { loadVoices(); speechSynthesis.addEventListener("voiceschanged", loadVoices); }
+function say() {
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(QUESTIONS[S.i].q);
+  u.lang = "he-IL"; u.rate = 0.95; if (heVoice) u.voice = heVoice;
+  speechSynthesis.speak(u);
+}
+
+/* ---------- events ---------- */
+$("btnCam").addEventListener("click", enableCam);
+$("btnStart").addEventListener("click", startPractice);
+$("btnNoCam").addEventListener("click", startPractice);
+$("btnGo").addEventListener("click", goRec);
+$("btnStop").addEventListener("click", stopRec);
+$("btnNext").addEventListener("click", next);
+$("btnRedo").addEventListener("click", goPrep);
+$("btnSay").addEventListener("click", say);
+$("btnAgain").addEventListener("click", startPractice);
+$("checks").addEventListener("change", e => {
+  const k = e.target.dataset.k;
+  if (k !== undefined) S.answers[S.i].ticks[Number(k)] = e.target.checked;
+});
+$("rows").addEventListener("click", e => {
+  const b = e.target.closest("[data-play]");
+  if (!b) return;
+  const a = S.answers[Number(b.dataset.play)];
+  const v = $("replay");
+  v.hidden = false; v.src = a.url; v.play().catch(() => {});
+  v.scrollIntoView({ block: "nearest", behavior: "smooth" });
+});
+window.addEventListener("pagehide", () => { S.stream && S.stream.getTracks().forEach(t => t.stop()); });
+
+paint();
+</script>
+</body>
+</html>
